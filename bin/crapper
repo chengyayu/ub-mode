@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the CRAP gate from the companion tool checkout under ~/tools.
+# The tool's own launcher creates its virtualenv on first use.
+set -e
+exec "${UB_TOOLS_DIR:-$HOME/tools}/crapper/crapper" "$@"
