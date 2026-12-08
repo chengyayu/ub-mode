@@ -1,17 +1,39 @@
 ---
 name: ub-mode
 description: >
-  Follow the reduced principles when writing or changing code. Every change
-  follows First Make it Work, then Then Make it Right, then Follow Practice.
-  Use when the user runs /ub-mode or asks for the reduced principles.
+  Discipline for writing or changing code: First Make it Work, then Make it
+  Right, then Follow Practice, with the CRAP, duplication and mutation gates
+  enforced by the crapper, dryer and mutator commands. Use when the user runs
+  /ub-mode or /skill:ub-mode, asks for the reduced principles, or wants a change
+  driven through work -> right -> practice with verifiable gates.
+metadata:
+  version: "0.2.0"
+  fork: https://github.com/chengyayu/ub-mode
+  upstream: https://github.com/unclebob/ub-mode
+  upstream-commit: 7d7720c
 ---
 
 # ub-mode
 
-Every time you are asked to make a change follow:
-* First Make it Work.
-* Then Make it Right.
-* Follow Practice
+Every change I am asked to make runs through three phases in order. A phase is
+finished only when its gate passes; the gates are commands, not opinions.
+
+## Gates
+
+Run each command in the project root. All three write `.metrics/`.
+
+| Gate | Command | Passes when |
+| --- | --- | --- |
+| Complexity | `crapper --threshold 10` | exit 0 |
+| Duplication | `dryer` | the report lists no pair at `0.82` or above |
+| Mutation | `mutator` | exit 0 (`3` = survivors, `2` = baseline failed) |
+
+`crapper --changed`, `dryer --changed` and `mutator --since-last-run` scope the
+run to the files I edited. `crapper --no-coverage` reports complexity only and
+scores `CRAP` as `N/A`, so its exit code always reads as a pass: it does not
+count as the complexity gate. `ub-doctor` reports the toolchain state;
+`ub-update` refreshes it. Install both with `./install.sh` from this skill's
+repository.
 
 # First Make it Work
 
@@ -107,17 +129,18 @@ Every time you are asked to make a change follow:
 
 ## Crapper
 
-* Use the crapper tool
-* Reduce each function under  CRAP 10 by splitting it, by testing it, or both.
+* Run `crapper --threshold 10` and read the report, worst first.
+* Reduce every function under `CRAP 10` by splitting it, by testing it, or both.
 * Consider whether case statements are worth reducing.
 
 ## Dryer
 
-* Use the dryer tool to eliminate duplication that rank 0.8 or above.
+* Run `dryer` and read the candidate pairs.
+* Eliminate each duplicate pair that ranks `0.82` or above.
 
 ## Mutator
 
-* Use the mutator tool
+* Run `mutator` and read the survivors.
 * Cover the uncovered.
 * Kill the survivors.
 * Delete dead code.
