@@ -1,0 +1,81 @@
+#!/bin/sh
+# Fetch or update the ub-mode companion tools, then report their state.
+# Idempotent: the first run clones into ~/tools, later runs pull --ff-only.
+# UB_TOOLS_DIR and UB_BIN_DIR override the default locations.
+set -e
+
+TOOLS="${UB_TOOLS_DIR:-$HOME/tools}"
+BIN="${UB_BIN_DIR:-$HOME/.local/bin}"
+PY_TOOLS="crapper dryer mutator"
+
+mkdir -p "$TOOLS" "$BIN"
+
+fetch() { # name
+  if [ -d "$TOOLS/$1/.git" ]; then
+    echo "== $1 (pull)"
+    git -C "$TOOLS/$1" pull -q --ff-only
+  else
+    echo "== $1 (clone)"
+    git clone -q "https://github.com/unclebob/$1" "$TOOLS/$1"
+  fi
+}
+
+for t in $PY_TOOLS; do fetch "$t"; done
+fetch uml-viewer
+
+# Build each tool's virtualenv once. The launchers would do it lazily, but a
+# gate run that stops to install is a gate run nobody trusts.
+for t in $PY_TOOLS; do
+  if [ ! -x "$TOOLS/$t/.venv/bin/python" ]; then
+    echo "== $t venv"
+    python3 -m venv "$TOOLS/$t/.venv"
+    "$TOOLS/$t/.venv/bin/pip" install -q -e "$TOOLS/$t"
+  fi
+done
+
+# mutator imports crapper at runtime, so crapper must resolve inside the
+# mutator virtualenv as well.
+echo "== mutator -> crapper"
+"$TOOLS/mutator/.venv/bin/pip" install -q -e "$TOOLS/crapper"
+
+# Global entry point for uml-viewer's per-project installer.
+if [ -f "$TOOLS/uml-viewer/scripts/get-uml-viewer" ]; then
+  ln -sf "$TOOLS/uml-viewer/scripts/get-uml-viewer" "$BIN/get-uml-viewer"
+fi
+
+echo "== python coverage"
+if python3 -c 'import coverage' 2>/dev/null; then
+  echo "coverage $(python3 -c 'import coverage; print(coverage.__version__)')"
+else
+  # crapper runs the project's python3; --user keeps Homebrew's site-packages
+  # clean, and --break-system-packages only where PEP 668 demands it.
+  python3 -m pip install -q --user coverage 2>/dev/null ||
+    python3 -m pip install -q --user --break-system-packages coverage
+  echo "coverage $(python3 -c 'import coverage; print(coverage.__version__)')"
+fi
+
+echo "== clojure"
+if command -v clj >/dev/null 2>&1; then
+  clj --version
+else
+  echo "clj missing: brew tap clojure/tools && brew install clojure/tools/clojure"
+fi
+
+echo "== versions"
+{
+  echo "# ub-mode companion tools"
+  echo "# upstream: https://github.com/unclebob/{crapper,dryer,mutator,uml-viewer}  (no tags; pin by commit)"
+  for t in $PY_TOOLS uml-viewer; do
+    printf '%-10s %s  %s\n' "$t" \
+      "$(git -C "$TOOLS/$t" rev-parse --short HEAD)" \
+      "$(git -C "$TOOLS/$t" log -1 --format=%ad --date=short)"
+  done
+} > "$TOOLS/VERSIONS.md"
+cat "$TOOLS/VERSIONS.md"
+
+if [ -x "$BIN/ub-doctor" ]; then
+  echo
+  "$BIN/ub-doctor"
+fi
+
+echo "done"
