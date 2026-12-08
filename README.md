@@ -27,6 +27,21 @@ Each phase ends at a command, not an opinion. Run them in the project root; all 
 - [unclebob/mutator](https://github.com/unclebob/mutator) — Runs mutation testing to expose uncovered code and surviving mutants that tests fail to catch.
 - [unclebob/uml-viewer](https://github.com/unclebob/uml-viewer) — Visualizes components, coverage, CRAP, mutation scores, and dependency directions.
 
+## Supported Systems
+
+macOS 12+ and Linux. Every script is POSIX `sh`; `install.sh` and `ub-doctor` also run under `dash`. Architecture needs no branch of its own: `pip` picks the wheel for the machine and Clojure runs on whatever JVM the OS package manager installs.
+
+| Requirement | Needed for | macOS | Debian / Ubuntu | Fedora |
+| --- | --- | --- | --- | --- |
+| `git` | everything | `xcode-select --install` | `sudo apt install git` | `sudo dnf install git` |
+| `python3` >= 3.11 with venv | the three gates | `brew install python@3.12` (the system 3.9 is too old) | `sudo apt install python3 python3-venv python3-pip` | `sudo dnf install python3 python3-pip` |
+| `coverage` | Python CRAP scores | `python3 -m pip install --user coverage` | `sudo apt install python3-coverage` | `sudo dnf install python3-coverage` |
+| `clj` | Clojure gates, uml-viewer | `brew install clojure/tools/clojure` | `sudo apt install clojure` | `sudo dnf install clojure` |
+| `zsh` | `uml-viewer` only | built in | `sudo apt install zsh` | `sudo dnf install zsh` |
+| `go`, `node`, `cargo`, `java` | gates for those languages | as needed | as needed | as needed |
+
+`install.sh` checks for `git`, `python3` and a usable venv before it builds anything, and prints the command for the OS it detects. It does not run your package manager: `sudo` prompts inside an installer are how unattended installs break.
+
 ## Installation
 
 `install.sh` fetches the companion tools, builds their virtualenvs, and puts the gate commands on your `PATH`. It is safe to rerun: missing checkouts are cloned, existing ones are pulled.
@@ -45,9 +60,21 @@ UB_SKILL_DIR=~/.agents/skills ./install.sh
 Afterwards:
 
 - `ub-doctor` prints the toolchain table. A `FAIL` in a REQUIRED row means the gates cannot be trusted; `WARN` rows only narrow language support.
-- `ub-update` pulls the tools, rebuilds what is missing, writes `~/tools/VERSIONS.md` (commit pins, since the upstreams carry no tags), and reruns `ub-doctor`.
+- `~/tools/VERSIONS.md` records the commit each tool was built from, since the upstream repositories carry no tags.
 
-`UB_TOOLS_DIR` (default `~/tools`) and `UB_BIN_DIR` (default `~/.local/bin`) move the two destination directories.
+To skip the Python version probe, set the interpreter yourself: `UB_PYTHON=/usr/bin/python3.12 ./install.sh`.
+
+`UB_TOOLS_DIR` (default `~/tools`) and `UB_BIN_DIR` (default `~/.local/bin`) move the two destination directories. `UB_PYTHON` selects the interpreter used to build the companion virtualenvs when the default `python3` is too old.
+
+### Updating
+
+Rerun `install.sh`. It pulls every checkout in `tools.list`, rebuilds anything missing, rewrites `VERSIONS.md`, and reruns `ub-doctor`:
+
+```sh
+cd ~/tools/ub-mode && ./install.sh
+```
+
+Adding a tool means adding one line to `tools.list`; the installer derives the checkout, the virtualenv, and the version pin from it.
 
 ### Manual install
 
@@ -59,8 +86,9 @@ If you only want the skill text, copy `SKILL.md` into your agent's skills direct
 SKILL.md      the skill an agent loads
 README.md     this file
 LICENSE       MIT
-install.sh    link bin/, fetch the tools, run ub-doctor
-bin/          crapper, dryer, mutator wrappers; ub-doctor; ub-update
+install.sh    link bin/, fetch tools.list, build venvs, run ub-doctor
+tools.list    companion tool repositories and how to build each (python, clojure)
+bin/          crapper, dryer, mutator wrappers; ub-doctor
 ```
 
 ## Upstream

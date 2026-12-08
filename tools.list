@@ -1,0 +1,6 @@
+# Companion tool checkouts fetched by install.sh.
+# name        repository                                 kind
+crapper       https://github.com/unclebob/crapper        python
+dryer         https://github.com/unclebob/dryer          python
+mutator       https://github.com/unclebob/mutator        python
+uml-viewer    https://github.com/unclebob/uml-viewer     clojure

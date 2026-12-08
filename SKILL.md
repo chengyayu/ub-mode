@@ -31,9 +31,8 @@ Run each command in the project root. All three write `.metrics/`.
 `crapper --changed`, `dryer --changed` and `mutator --since-last-run` scope the
 run to the files I edited. `crapper --no-coverage` reports complexity only and
 scores `CRAP` as `N/A`, so its exit code always reads as a pass: it does not
-count as the complexity gate. `ub-doctor` reports the toolchain state;
-`ub-update` refreshes it. Install both with `./install.sh` from this skill's
-repository.
+count as the complexity gate. `ub-doctor` reports the toolchain state; `./install.sh` in this skill's
+repository installs or updates the gates.
 
 # First Make it Work
 
