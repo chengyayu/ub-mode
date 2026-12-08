@@ -1,0 +1,88 @@
+#!/bin/sh
+# Doctor for the ub-mode companion tools.
+# REQUIRED rows gate the CRAP / dry / mutate checks; SUPPORT rows only limit
+# which languages and views work. Exit 1 if a REQUIRED row fails.
+fail=0
+warn_count=0
+TOOLS="${UB_TOOLS_DIR:-$HOME/tools}"
+
+# TOOL column is 15 wide so that uml-viewer / get-uml-viewer do not shift the table.
+row() { printf '%-15s %-10s %-6s %s\n' "$1" "$2" "$3" "$4"; }
+warnrow() { row "$1" "$2" WARN "$3"; warn_count=$((warn_count + 1)); }
+hr() { echo "---------------------------------------------------------------"; }
+
+hr
+row TOOL KIND STATE DETAIL
+hr
+
+check_py() { # name
+  if ! p=$(command -v "$1" 2>/dev/null); then
+    row "$1" required FAIL "not on PATH"
+    fail=1
+    return
+  fi
+  if "$1" --help >/dev/null 2>&1; then
+    row "$1" required OK "$p"
+  else
+    row "$1" required FAIL "$p (--help failed)"
+    fail=1
+  fi
+}
+
+for t in crapper dryer mutator; do check_py "$t"; done
+
+# coverage: crapper scores Python coverage 0% without it, so the gate lies.
+if p=$(command -v python3 2>/dev/null); then
+  if v=$(python3 -c 'import coverage; print(coverage.__version__)' 2>/dev/null); then
+    row coverage support OK "$p coverage $v"
+  else
+    warnrow coverage support "$p: coverage missing (Python CRAP/mutation score 0%)"
+  fi
+else
+  warnrow coverage support "python3 not on PATH"
+fi
+
+# clojure: needed for Clojure projects and for uml-viewer.
+if command -v clj >/dev/null 2>&1; then
+  row clojure support OK "$(clj --version 2>&1 | head -1)"
+else
+  warnrow clojure support "clj missing (Clojure gates and uml-viewer unavailable)"
+fi
+
+# uml-viewer: source clone plus the per-project installer.
+VIEWER="$TOOLS/uml-viewer"
+if [ -f "$VIEWER/deps.edn" ]; then
+  rev=$(git -C "$VIEWER" rev-parse --short HEAD 2>/dev/null)
+  row uml-viewer support OK "$VIEWER${rev:+ $rev}"
+else
+  warnrow uml-viewer support "not cloned (run ub-update)"
+fi
+if command -v get-uml-viewer >/dev/null 2>&1; then
+  row get-uml-viewer support OK "$(command -v get-uml-viewer)"
+else
+  warnrow get-uml-viewer support "not on PATH (run ub-update)"
+fi
+
+# Language toolchains the tools shell out to when running the project's tests.
+check_tc() { # name version-command
+  if p=$(command -v "$1" 2>/dev/null); then
+    row "$1" toolchain OK "$(eval "$2" 2>&1 | head -1)"
+  else
+    warnrow "$1" toolchain "not on PATH"
+  fi
+}
+
+check_tc go "go version"
+check_tc node "node --version"
+check_tc cargo "cargo --version"
+check_tc java "java -version"
+check_tc git "git --version"
+
+hr
+[ "$warn_count" -gt 0 ] && echo "WARN: $warn_count support/toolchain row(s) degraded; gates may misreport."
+if [ "$fail" -ne 0 ]; then
+  echo "FAIL: a required ub-mode tool is missing. Run ub-update."
+  exit 1
+fi
+echo "OK: crapper, dryer and mutator are usable."
+echo "Run crapper / dryer / mutator in a project root to check the gates there."
