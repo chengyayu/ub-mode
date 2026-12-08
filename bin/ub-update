@@ -75,7 +75,9 @@ cat "$TOOLS/VERSIONS.md"
 
 if [ -x "$BIN/ub-doctor" ]; then
   echo
-  "$BIN/ub-doctor"
+  # The first install runs before ~/.local/bin is on PATH, so put it there for
+  # the doctor's own command -v checks.
+  PATH="$BIN:$PATH" "$BIN/ub-doctor"
 fi
 
 echo "done"

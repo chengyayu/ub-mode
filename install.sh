@@ -20,7 +20,7 @@ for f in "$REPO"/bin/*; do
   echo "linked $BIN/$name"
 done
 
-"$BIN/ub-update"
+PATH="$BIN:$PATH" "$BIN/ub-update"
 
 if [ -n "${UB_SKILL_DIR:-}" ]; then
   mkdir -p "$UB_SKILL_DIR"
@@ -30,5 +30,6 @@ fi
 
 case ":$PATH:" in
   *":$BIN:"*) ;;
-  *) echo "NOTE: $BIN is not on PATH; add it to your shell profile." ;;
+  *) echo "NOTE: $BIN is not on PATH. Add this to ~/.zshrc or ~/.bashrc:"
+     echo "      export PATH=\"$BIN:\$PATH\"" ;;
 esac
